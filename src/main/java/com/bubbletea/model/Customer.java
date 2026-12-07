@@ -1,4 +1,4 @@
-package com.bubbletea;
+package com.bubbletea.model;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

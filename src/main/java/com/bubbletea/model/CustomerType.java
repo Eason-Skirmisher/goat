@@ -1,4 +1,4 @@
-package com.bubbletea;
+package com.bubbletea.model;
 
 public enum CustomerType {
     STUDENT, REGULAR
