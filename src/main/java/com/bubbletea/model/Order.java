@@ -1,5 +1,6 @@
 package com.bubbletea.model;
 
+import com.bubbletea.BadRequestException;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -35,7 +36,7 @@ public class Order {
     @Column(nullable = false, length = 20)
     private OrderStatus status;
 
-    @OneToMany(mappedBy = "order", cascade = CascadeType.PERSIST)
+    @OneToMany(mappedBy = "order", cascade = {CascadeType.PERSIST, CascadeType.MERGE})
     @OrderBy("id ASC")
     private List<Cup> cups = new ArrayList<>();
 
@@ -73,13 +74,28 @@ public class Order {
     }
 
     public void pay() {
+        pay(Promotion.NONE, 0);
+    }
+
+    public void pay(Promotion promotion, int discountFen) {
         requireNew();
         if (cups.isEmpty()) {
-            throw new IllegalStateException("Cannot pay an order with no cups");
+            throw new BadRequestException("INVALID_STATE", "Cannot pay an order with no cups");
         }
 
-        subtotalFen = cups.stream().mapToInt(Cup::getPriceFen).sum();
-        totalFen = subtotalFen - discountFen;
+        Objects.requireNonNull(promotion, "promotion");
+        int subtotal = cups.stream().mapToInt(Cup::getPriceFen).sum();
+        if (discountFen < 0 || discountFen > subtotal) {
+            throw new IllegalArgumentException("Discount must be between zero and the order subtotal");
+        }
+        if (promotion == Promotion.NONE && discountFen > 0) {
+            throw new IllegalArgumentException("A positive discount requires a promotion");
+        }
+
+        this.subtotalFen = subtotal;
+        this.discountFen = discountFen;
+        this.totalFen = subtotal - discountFen;
+        this.promotion = discountFen == 0 ? Promotion.NONE : promotion;
         status = OrderStatus.PAID;
     }
 
@@ -90,7 +106,8 @@ public class Order {
 
     private void requireNew() {
         if (status != OrderStatus.NEW) {
-            throw new IllegalStateException("Order " + id + " is " + status + ": it cannot change");
+            throw new BadRequestException(
+                    "INVALID_STATE", "Order " + id + " is " + status + ": it cannot change");
         }
     }
 

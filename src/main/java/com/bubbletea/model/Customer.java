@@ -40,4 +40,9 @@ public class Customer {
     public CustomerType getType() {
         return type;
     }
+
+    public void update(String name, CustomerType type) {
+        this.name = name;
+        this.type = type;
+    }
 }
