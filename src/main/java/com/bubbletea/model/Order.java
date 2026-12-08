@@ -35,7 +35,7 @@ public class Order {
     @Column(nullable = false, length = 20)
     private OrderStatus status;
 
-    @OneToMany(mappedBy = "order", cascade = CascadeType.PERSIST)
+    @OneToMany(mappedBy = "order", cascade = {CascadeType.PERSIST, CascadeType.MERGE})
     @OrderBy("id ASC")
     private List<Cup> cups = new ArrayList<>();
 
@@ -73,13 +73,28 @@ public class Order {
     }
 
     public void pay() {
+        pay(Promotion.NONE, 0);
+    }
+
+    public void pay(Promotion promotion, int discountFen) {
         requireNew();
         if (cups.isEmpty()) {
             throw new IllegalStateException("Cannot pay an order with no cups");
         }
 
-        subtotalFen = cups.stream().mapToInt(Cup::getPriceFen).sum();
-        totalFen = subtotalFen - discountFen;
+        Objects.requireNonNull(promotion, "promotion");
+        int subtotal = cups.stream().mapToInt(Cup::getPriceFen).sum();
+        if (discountFen < 0 || discountFen > subtotal) {
+            throw new IllegalArgumentException("Discount must be between zero and the order subtotal");
+        }
+        if (promotion == Promotion.NONE && discountFen > 0) {
+            throw new IllegalArgumentException("A positive discount requires a promotion");
+        }
+
+        this.subtotalFen = subtotal;
+        this.discountFen = discountFen;
+        this.totalFen = subtotal - discountFen;
+        this.promotion = discountFen == 0 ? Promotion.NONE : promotion;
         status = OrderStatus.PAID;
     }
 
