@@ -1,5 +1,6 @@
 package com.bubbletea.model;
 
+import com.bubbletea.BadRequestException;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -30,6 +31,27 @@ class OrderStateTest {
         assertEquals(OrderStatus.NEW, order.getStatus());
         assertEquals(Promotion.NONE, order.getPromotion());
         assertEquals(0, order.getDiscountFen());
+    }
+
+    @Test
+    void rejectsPaymentForAnEmptyOrderWithInvalidState() {
+        Order order = new Order(new Customer("Student", CustomerType.STUDENT));
+
+        BadRequestException error = assertThrows(BadRequestException.class, order::pay);
+
+        assertEquals("INVALID_STATE", error.getError());
+        assertEquals(OrderStatus.NEW, order.getStatus());
+    }
+
+    @Test
+    void rejectsCancellingAPaidOrderWithInvalidState() {
+        Order order = newOrderWithCup();
+        order.pay();
+
+        BadRequestException error = assertThrows(BadRequestException.class, order::cancel);
+
+        assertEquals("INVALID_STATE", error.getError());
+        assertEquals(OrderStatus.PAID, order.getStatus());
     }
 
     private Order newOrderWithCup() {

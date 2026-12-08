@@ -1,5 +1,6 @@
 package com.bubbletea.model;
 
+import com.bubbletea.BadRequestException;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -79,7 +80,7 @@ public class Order {
     public void pay(Promotion promotion, int discountFen) {
         requireNew();
         if (cups.isEmpty()) {
-            throw new IllegalStateException("Cannot pay an order with no cups");
+            throw new BadRequestException("INVALID_STATE", "Cannot pay an order with no cups");
         }
 
         Objects.requireNonNull(promotion, "promotion");
@@ -105,7 +106,8 @@ public class Order {
 
     private void requireNew() {
         if (status != OrderStatus.NEW) {
-            throw new IllegalStateException("Order " + id + " is " + status + ": it cannot change");
+            throw new BadRequestException(
+                    "INVALID_STATE", "Order " + id + " is " + status + ": it cannot change");
         }
     }
 
