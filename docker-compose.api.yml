@@ -1,0 +1,12 @@
+services:
+  api:
+    build: .
+    container_name: bubbletea-api
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/bubbletea
+      SPRING_DATASOURCE_USERNAME: bubble
+      SPRING_DATASOURCE_PASSWORD: bubble
+    ports:
+      - "8080:8080"
+    depends_on:
+      - db
