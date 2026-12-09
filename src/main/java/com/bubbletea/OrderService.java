@@ -5,11 +5,13 @@ import com.bubbletea.dto.CupResponse;
 import com.bubbletea.dto.OrderResponse;
 import com.bubbletea.model.Cup;
 import com.bubbletea.model.Customer;
+import com.bubbletea.model.CustomerType;
 import com.bubbletea.model.Drink;
 import com.bubbletea.model.DrinkKind;
 import com.bubbletea.model.Ice;
 import com.bubbletea.model.Order;
 import com.bubbletea.model.PriceRules;
+import com.bubbletea.model.PromotionCalculator;
 import com.bubbletea.model.Topping;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -66,7 +68,17 @@ public class OrderService {
     @Transactional
     public OrderResponse pay(long orderId) {
         Order order = findOrder(orderId);
-        order.pay();
+        List<Integer> cupPricesFen = new ArrayList<>();
+        for (Cup cup : order.getCups()) {
+            cupPricesFen.add(cup.getPriceFen());
+        }
+        int subtotalFen = 0;
+        for (int priceFen : cupPricesFen) {
+            subtotalFen += priceFen;
+        }
+        boolean student = order.getCustomer().getType() == CustomerType.STUDENT;
+        PromotionCalculator.Result promotion = PromotionCalculator.best(subtotalFen, cupPricesFen, student);
+        order.pay(promotion.promotion(), promotion.discountFen());
         Order savedOrder = orders.save(order);
         return toOrderResponse(savedOrder);
     }
