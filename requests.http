@@ -1,0 +1,122 @@
+# The scenario of the Bubble Tea API.
+# Use the REST Client extension in VS Code, or the HTTP Client in IntelliJ.
+# Start the API first: mvn spring-boot:run
+# The ids below are from a fresh database (run init.sql again to get them back).
+
+@base = http://localhost:8080/api
+
+### 1. The menu, the cheapest first · 200
+GET {{base}}/drinks
+
+### 2. One drink · 200, priceMFen 1800 and priceLFen 2200
+GET {{base}}/drinks/D03
+
+### 3. A drink that does not exist · 404 UNKNOWN_DRINK
+GET {{base}}/drinks/D99
+
+### 4. The toppings · 200, four toppings
+GET {{base}}/toppings
+
+### 5. The customers · 200, an empty list at the start
+GET {{base}}/customers
+
+### 6. Add a customer · 201, the id is 1
+POST {{base}}/customers
+Content-Type: application/json
+
+{"name": "Li Wei", "type": "STUDENT"}
+
+### 7. An empty name · 400 INVALID_DATA
+POST {{base}}/customers
+Content-Type: application/json
+
+{"name": "", "type": "STUDENT"}
+
+### 8. An unknown type · 400 INVALID_DATA
+POST {{base}}/customers
+Content-Type: application/json
+
+{"name": "Bob", "type": "TEACHER"}
+
+### 9. Change the customer · 200
+PUT {{base}}/customers/1
+Content-Type: application/json
+
+{"name": "Li Wei", "type": "REGULAR"}
+
+### 10. A customer that does not exist · 404 UNKNOWN_CUSTOMER
+GET {{base}}/customers/999999
+
+# ----- Level 2: the orders and the cups (the write side) -----
+# These requests answer 404 until the write side of the orders is merged.
+
+### 11. Create an order · 201, the id is 1
+POST {{base}}/orders
+Content-Type: application/json
+
+{"customerId": 1}
+
+### 12. An order for an unknown customer · 400 UNKNOWN_CUSTOMER
+POST {{base}}/orders
+Content-Type: application/json
+
+{"customerId": 999999}
+
+### 13. Add a cup · 201, priceFen 2200 (D01 size L + PEARL + PUDDING)
+POST {{base}}/orders/1/cups
+Content-Type: application/json
+
+{"drinkId": "D01", "size": "L", "ice": "LESS", "toppings": ["PEARL", "PUDDING"]}
+
+### 14. A hot fruit tea · 400 ICE_NOT_ALLOWED
+POST {{base}}/orders/1/cups
+Content-Type: application/json
+
+{"drinkId": "D03", "size": "M", "ice": "HOT", "toppings": []}
+
+### 15. Two toppings on a smoothie · 400 TOO_MANY_TOPPINGS
+POST {{base}}/orders/1/cups
+Content-Type: application/json
+
+{"drinkId": "D05", "size": "M", "ice": "NORMAL", "toppings": ["PEARL", "PUDDING"]}
+
+### 16. The same topping twice · 400 DUPLICATE_TOPPING
+POST {{base}}/orders/1/cups
+Content-Type: application/json
+
+{"drinkId": "D01", "size": "M", "ice": "NORMAL", "toppings": ["PEARL", "PEARL"]}
+
+### 17. An unknown drink in the body · 400 UNKNOWN_DRINK
+POST {{base}}/orders/1/cups
+Content-Type: application/json
+
+{"drinkId": "D99", "size": "M", "ice": "NORMAL", "toppings": []}
+
+### 18. An unknown order in the path · 404 UNKNOWN_ORDER
+POST {{base}}/orders/999999/cups
+Content-Type: application/json
+
+{"drinkId": "D01", "size": "M", "ice": "NORMAL", "toppings": []}
+
+### 19. Read the order · 200, with its cups
+GET {{base}}/orders/1
+
+### 20. Read the orders by status · 200
+GET {{base}}/orders?status=NEW
+
+### 21. Pay the order · 200
+# The customer is REGULAR, so without a promotion the total is 2200.
+# With the promotions (bonus), a STUDENT would pay 2200 - 220 = 1980.
+POST {{base}}/orders/1/pay
+
+### 22. Pay it again · 400 INVALID_STATE
+POST {{base}}/orders/1/pay
+
+### 23. Cancel a paid order · 400 INVALID_STATE
+POST {{base}}/orders/1/cancel
+
+### 24. Delete the customer who has an order · 400 CUSTOMER_HAS_ORDERS
+DELETE {{base}}/customers/1
+
+### 25. The report · 200, a bonus
+GET {{base}}/report

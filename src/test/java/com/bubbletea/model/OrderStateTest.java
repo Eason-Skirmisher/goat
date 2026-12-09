@@ -44,14 +44,33 @@ class OrderStateTest {
     }
 
     @Test
-    void rejectsCancellingAPaidOrderWithInvalidState() {
+    void rejectsChangesToAPaidOrderWithInvalidState() {
         Order order = newOrderWithCup();
         order.pay();
+        Drink drink = order.getCups().get(0).getDrink();
 
-        BadRequestException error = assertThrows(BadRequestException.class, order::cancel);
+        BadRequestException payError = assertThrows(BadRequestException.class, order::pay);
+        BadRequestException cancelError = assertThrows(BadRequestException.class, order::cancel);
+        BadRequestException addCupError = assertThrows(BadRequestException.class,
+                () -> order.addCup(drink, Size.M, Ice.NORMAL, List.of(), 1400));
 
-        assertEquals("INVALID_STATE", error.getError());
+        assertEquals("INVALID_STATE", payError.getError());
+        assertEquals("INVALID_STATE", cancelError.getError());
+        assertEquals("INVALID_STATE", addCupError.getError());
         assertEquals(OrderStatus.PAID, order.getStatus());
+        assertEquals(1, order.getCups().size());
+        assertEquals(0, order.getDiscountFen());
+        assertEquals(2200, order.getTotalFen());
+        assertEquals(Promotion.NONE, order.getPromotion());
+    }
+
+    @Test
+    void cancelsANewOrder() {
+        Order order = new Order(new Customer("Student", CustomerType.STUDENT));
+
+        order.cancel();
+
+        assertEquals(OrderStatus.CANCELLED, order.getStatus());
     }
 
     private Order newOrderWithCup() {
