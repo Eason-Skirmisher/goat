@@ -1,10 +1,13 @@
 package com.bubbletea;
 
+import com.bubbletea.dto.CupRequest;
+import com.bubbletea.dto.CupResponse;
 import com.bubbletea.dto.OrderRequest;
 import com.bubbletea.dto.OrderResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -23,5 +26,10 @@ public class OrderController {
     @PostMapping
     public ResponseEntity<OrderResponse> create(@Valid @RequestBody OrderRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(orders.create(request.customerId()));
+    }
+
+    @PostMapping("/{id}/cups")
+    public ResponseEntity<CupResponse> addCup(@PathVariable long id, @Valid @RequestBody CupRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(orders.addCup(id, request));
     }
 }

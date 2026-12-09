@@ -104,7 +104,7 @@ public class Order {
         status = OrderStatus.CANCELLED;
     }
 
-    private void requireNew() {
+    public void requireNew() {
         if (status != OrderStatus.NEW) {
             throw new BadRequestException(
                     "INVALID_STATE", "Order " + id + " is " + status + ": it cannot change");

@@ -1,9 +1,20 @@
 package com.bubbletea;
 
+import com.bubbletea.dto.CupRequest;
+import com.bubbletea.dto.CupResponse;
 import com.bubbletea.dto.OrderResponse;
+import com.bubbletea.model.Cup;
 import com.bubbletea.model.Customer;
+import com.bubbletea.model.Drink;
+import com.bubbletea.model.DrinkKind;
+import com.bubbletea.model.Ice;
 import com.bubbletea.model.Order;
+import com.bubbletea.model.PriceRules;
+import com.bubbletea.model.Topping;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -12,10 +23,17 @@ public class OrderService {
 
     private final CustomerRepository customers;
     private final OrderRepository orders;
+    private final DrinkRepository drinks;
+    private final ToppingRepository toppings;
+    private final CupRepository cups;
 
-    public OrderService(CustomerRepository customers, OrderRepository orders) {
+    public OrderService(CustomerRepository customers, OrderRepository orders,
+                        DrinkRepository drinks, ToppingRepository toppings, CupRepository cups) {
         this.customers = customers;
         this.orders = orders;
+        this.drinks = drinks;
+        this.toppings = toppings;
+        this.cups = cups;
     }
 
     @Transactional
@@ -35,5 +53,64 @@ public class OrderService {
                 order.getTotalFen(),
                 order.getPromotion(),
                 order.getCreatedAt());
+    }
+
+    @Transactional
+    public CupResponse addCup(long orderId, CupRequest request) {
+        Order order = orders.findById(orderId)
+                .orElseThrow(() -> new NotFoundException("UNKNOWN_ORDER", "No order with id " + orderId));
+        order.requireNew();
+
+        Drink drink = drinks.findById(request.drinkId())
+                .orElseThrow(() -> new BadRequestException(
+                        "UNKNOWN_DRINK", "Drink " + request.drinkId() + " does not exist"));
+        validateIce(drink.getKind(), request.ice());
+        List<Topping> selectedToppings = findToppings(drink.getKind(), request.toppings());
+        int priceFen = PriceRules.cupPrice(drink, request.size(), selectedToppings);
+
+        Cup cup = order.addCup(drink, request.size(), request.ice(), request.toppings(), priceFen);
+        Cup savedCup = cups.save(cup);
+
+        return new CupResponse(
+                savedCup.getId(),
+                drink.getId(),
+                drink.getName(),
+                savedCup.getSize(),
+                savedCup.getIce(),
+                savedCup.getToppings(),
+                savedCup.getPriceFen());
+    }
+
+    private void validateIce(DrinkKind kind, Ice ice) {
+        boolean allowed = switch (kind) {
+            case DRINK -> true;
+            case FRUIT_TEA -> ice != Ice.HOT;
+            case SMOOTHIE -> ice == Ice.NORMAL;
+        };
+        if (!allowed) {
+            throw new BadRequestException("ICE_NOT_ALLOWED", "Ice " + ice + " is not allowed for " + kind);
+        }
+    }
+
+    private List<Topping> findToppings(DrinkKind kind, List<String> codes) {
+        int maxToppings = kind == DrinkKind.SMOOTHIE ? 1 : 3;
+        if (codes.size() > maxToppings) {
+            throw new BadRequestException("TOO_MANY_TOPPINGS", "At most " + maxToppings + " toppings are allowed");
+        }
+        Set<String> seen = new HashSet<>();
+        List<Topping> selected = new ArrayList<>();
+        for (String code : codes) {
+            if (code == null || code.isBlank()) {
+                throw new BadRequestException("INVALID_DATA", "A topping code must not be blank");
+            }
+            if (!seen.add(code)) {
+                throw new BadRequestException("DUPLICATE_TOPPING", "The same topping cannot be added twice");
+            }
+            Topping topping = toppings.findById(code)
+                    .orElseThrow(() -> new BadRequestException(
+                            "INVALID_DATA", "Topping " + code + " does not exist"));
+            selected.add(topping);
+        }
+        return selected;
     }
 }
