@@ -32,4 +32,14 @@ public class OrderController {
     public ResponseEntity<CupResponse> addCup(@PathVariable long id, @Valid @RequestBody CupRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(orders.addCup(id, request));
     }
+
+    @PostMapping("/{id}/pay")
+    public OrderResponse pay(@PathVariable long id) {
+        return orders.pay(id);
+    }
+
+    @PostMapping("/{id}/cancel")
+    public OrderResponse cancel(@PathVariable long id) {
+        return orders.cancel(id);
+    }
 }

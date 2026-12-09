@@ -43,22 +43,12 @@ public class OrderService {
                         "UNKNOWN_CUSTOMER", "Customer " + customerId + " does not exist"));
 
         Order order = orders.save(new Order(customer));
-        return new OrderResponse(
-                order.getId(),
-                order.getCustomer().getId(),
-                order.getStatus(),
-                List.of(),
-                order.getSubtotalFen(),
-                order.getDiscountFen(),
-                order.getTotalFen(),
-                order.getPromotion(),
-                order.getCreatedAt());
+        return toOrderResponse(order);
     }
 
     @Transactional
     public CupResponse addCup(long orderId, CupRequest request) {
-        Order order = orders.findById(orderId)
-                .orElseThrow(() -> new NotFoundException("UNKNOWN_ORDER", "No order with id " + orderId));
+        Order order = findOrder(orderId);
         order.requireNew();
 
         Drink drink = drinks.findById(request.drinkId())
@@ -70,15 +60,56 @@ public class OrderService {
 
         Cup cup = order.addCup(drink, request.size(), request.ice(), request.toppings(), priceFen);
         Cup savedCup = cups.save(cup);
+        return toCupResponse(savedCup);
+    }
 
+    @Transactional
+    public OrderResponse pay(long orderId) {
+        Order order = findOrder(orderId);
+        order.pay();
+        Order savedOrder = orders.save(order);
+        return toOrderResponse(savedOrder);
+    }
+
+    @Transactional
+    public OrderResponse cancel(long orderId) {
+        Order order = findOrder(orderId);
+        order.cancel();
+        Order savedOrder = orders.save(order);
+        return toOrderResponse(savedOrder);
+    }
+
+    private Order findOrder(long orderId) {
+        return orders.findById(orderId)
+                .orElseThrow(() -> new NotFoundException("UNKNOWN_ORDER", "No order with id " + orderId));
+    }
+
+    private OrderResponse toOrderResponse(Order order) {
+        List<CupResponse> cupResponses = new ArrayList<>();
+        for (Cup cup : order.getCups()) {
+            cupResponses.add(toCupResponse(cup));
+        }
+        return new OrderResponse(
+                order.getId(),
+                order.getCustomer().getId(),
+                order.getStatus(),
+                cupResponses,
+                order.getSubtotalFen(),
+                order.getDiscountFen(),
+                order.getTotalFen(),
+                order.getPromotion(),
+                order.getCreatedAt());
+    }
+
+    private CupResponse toCupResponse(Cup cup) {
         return new CupResponse(
-                savedCup.getId(),
-                drink.getId(),
-                drink.getName(),
-                savedCup.getSize(),
-                savedCup.getIce(),
-                savedCup.getToppings(),
-                savedCup.getPriceFen());
+                cup.getId(),
+                cup.getDrink().getId(),
+                cup.getDrink().getName(),
+                cup.getSize(),
+                cup.getIce(),
+                cup.getToppings(),
+                cup.getPriceFen());
     }
 
     private void validateIce(DrinkKind kind, Ice ice) {
