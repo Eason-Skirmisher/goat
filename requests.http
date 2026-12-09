@@ -105,8 +105,7 @@ GET {{base}}/orders/1
 GET {{base}}/orders?status=NEW
 
 ### 21. Pay the order · 200
-# The customer is REGULAR, so without a promotion the total is 2200.
-# With the promotions (bonus), a STUDENT would pay 2200 - 220 = 1980.
+# Li Wei is a STUDENT: the promotion takes 220 out of 2200, so the total is 1980.
 POST {{base}}/orders/1/pay
 
 ### 22. Pay it again · 400 INVALID_STATE
