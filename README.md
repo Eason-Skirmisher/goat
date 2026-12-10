@@ -38,8 +38,7 @@ The API in Docker, against the given database.
 The Metabase dashboard on our VM.
 
 What does not work:
-The CI bonus is not done: we have no ".gitea/workflows".
-The dashboard is in Metabase, not in this repository.
+The CI workflow is in ".gitea/workflows/ci.yml", but Gitee runs CI as a paid service, so it never ran. We ran "mvn test" locally: 16 green.
 
 Q1: The frontend only sends what the customer chose. If the page sent the price, anyone could change it and pay less. The server knows the prices of the drinks, the size and the toppings, so it computes the price again. The order history and Metabase then show the real price.
 
@@ -57,6 +56,6 @@ Q7: We worked on three branches, "menu" (Eason), "orders" (Akali) and "platform"
 
 Q8: If the API is stopped, the menu page shows the red error banner: the browser cannot connect to "localhost:8080". CORS is a browser rule: a page from "localhost:5500" may not read an answer from "localhost:8080" unless the server allows it. Our "CorsConfig" sends "Access-Control-Allow-Origin" for "localhost:5500"; without it, REST Client works but the page fails.
 
-Q9: We kept the given frontend. It already calls the contract, so rewriting it was not useful for the grade. We changed the customers page (History button) and "api.js", and the menu page shows the L price. We kept the same style and added no npm.
+Q9: We kept the given frontend. It already calls the contract and already shows the L price on the menu, so rewriting it was not useful. We changed "api.js" (the history call) and "CustomersPage.js" (the History button and the orders panel). We kept the same style and added no npm.
 
 Q10: In a company, a reverse proxy (nginx) is in front. It serves the frontend files and sends "/api" to the Spring Boot app, so the browser sees one origin and CORS is not needed, and it does HTTPS. Another way is to copy the frontend into "src/main/resources/static", so Spring serves both.
