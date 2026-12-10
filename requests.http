@@ -47,8 +47,8 @@ Content-Type: application/json
 ### 10. A customer that does not exist · 404 UNKNOWN_CUSTOMER
 GET {{base}}/customers/999999
 
-# ----- Level 2: the orders and the cups (the write side) -----
-# These requests answer 404 until the write side of the orders is merged.
+# ----- Level 2: the orders and the cups -----
+# The write side is merged. Each request below shows its expected answer.
 
 ### 11. Create an order · 201, the id is 1
 POST {{base}}/orders
@@ -105,7 +105,8 @@ GET {{base}}/orders/1
 GET {{base}}/orders?status=NEW
 
 ### 21. Pay the order · 200
-# Li Wei is a STUDENT: the promotion takes 220 out of 2200, so the total is 1980.
+# Li Wei is REGULAR after request 9, so no promotion: the total is 2200.
+# If request 9 keeps Li Wei STUDENT, the total is 1980 (2200 - 220).
 POST {{base}}/orders/1/pay
 
 ### 22. Pay it again · 400 INVALID_STATE
