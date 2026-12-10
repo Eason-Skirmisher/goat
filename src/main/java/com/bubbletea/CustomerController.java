@@ -1,5 +1,6 @@
 package com.bubbletea;
 
+import com.bubbletea.dto.OrderResponse;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -31,6 +32,11 @@ public class CustomerController {
     @GetMapping("/{id}")
     public CustomerResponse findById(@PathVariable long id) {
         return customers.findById(id);
+    }
+
+    @GetMapping("/{id}/orders")
+    public List<OrderResponse> orders(@PathVariable long id) {
+        return customers.ordersOf(id);
     }
 
     @PostMapping

@@ -83,6 +83,7 @@ export const api = {
   createCustomer: (customer) => send("POST", "/customers", customer),
   updateCustomer: (id, customer) => send("PUT", `/customers/${id}`, customer),
   deleteCustomer: (id) => send("DELETE", `/customers/${id}`),
+  customerOrders: (id) => send("GET", `/customers/${id}/orders`),
 
   orders: (status) => send("GET", status ? `/orders?status=${status}` : "/orders"),
   order: (id) => send("GET", `/orders/${id}`),

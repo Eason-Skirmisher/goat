@@ -6,7 +6,7 @@
 // ------------------------------------------------------------------
 import { onMounted, reactive, ref } from "vue";
 import { api } from "../api.js";
-import { CUSTOMER_TYPES, plural } from "../format.js";
+import { CUSTOMER_TYPES, formatDateTime, formatFen, plural } from "../format.js";
 import { useRequest } from "../use-request.js";
 import ErrorBanner from "../components/ErrorBanner.js";
 
@@ -21,6 +21,7 @@ export default {
     const saving = ref(false);
     const actionError = ref(null);
     const notice = ref("");
+    const history = ref(null);
     onMounted(customers.load);
 
     async function run(action, successText) {
@@ -66,7 +67,28 @@ export default {
       Object.assign(form, emptyForm());
     }
 
-    return { customers, form, saving, actionError, notice, CUSTOMER_TYPES, plural, save, edit, remove, cancelEdit };
+    async function showHistory(customer) {
+      history.value = { customer, orders: [], loading: true, error: null };
+      try {
+        const orders = await api.customerOrders(customer.id);
+        history.value = { customer, orders, loading: false, error: null };
+      } catch (error) {
+        history.value = { customer, orders: [], loading: false, error };
+      }
+    }
+
+    function closeHistory() {
+      history.value = null;
+    }
+
+    function orderTotal(order) {
+      if (order.status === "PAID") {
+        return order.totalFen;
+      }
+      return order.cups.reduce((sum, cup) => sum + cup.priceFen, 0);
+    }
+
+    return { customers, form, saving, actionError, notice, history, CUSTOMER_TYPES, plural, save, edit, remove, cancelEdit, showHistory, closeHistory, orderTotal, formatDateTime, formatFen };
   },
   template: `
     <section class="page" aria-labelledby="customers-title">
@@ -111,6 +133,7 @@ export default {
                 <th scope="row">{{ customer.name }}</th>
                 <td><span class="type-pill">{{ customer.type }}</span></td>
                 <td class="row-actions">
+                  <button type="button" @click="showHistory(customer)">History</button>
                   <button type="button" @click="edit(customer)">Edit</button>
                   <button type="button" :disabled="saving" @click="remove(customer)">Delete</button>
                 </td>
@@ -121,6 +144,34 @@ export default {
             No customer yet. Add the first one.
           </p>
         </div>
+      </div>
+
+      <div v-if="history" class="card history-panel">
+        <div class="page-intro">
+          <div>
+            <span class="card-kicker">GET /api/customers/{{ history.customer.id }}/orders</span>
+            <h2>Orders of {{ history.customer.name }}</h2>
+          </div>
+          <button type="button" class="button-light" @click="closeHistory">Close</button>
+        </div>
+        <p v-if="history.loading" class="empty-state">Loading…</p>
+        <ErrorBanner v-if="history.error" :error="history.error" />
+        <table v-if="history.orders.length" class="data-table">
+          <caption>Newest first</caption>
+          <thead><tr><th scope="col">Order</th><th scope="col">Status</th><th scope="col">Cups</th><th scope="col">Created</th><th scope="col">Total</th></tr></thead>
+          <tbody>
+            <tr v-for="order in history.orders" :key="order.id">
+              <td>{{ order.id }}</td>
+              <td><span class="type-pill">{{ order.status }}</span></td>
+              <td>{{ plural(order.cups.length, "cup") }}</td>
+              <td>{{ formatDateTime(order.createdAt) }}</td>
+              <td>{{ formatFen(orderTotal(order)) }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <p v-if="!history.loading && !history.error && history.orders.length === 0" class="empty-state">
+          No order yet for this customer.
+        </p>
       </div>
     </section>
   `,
