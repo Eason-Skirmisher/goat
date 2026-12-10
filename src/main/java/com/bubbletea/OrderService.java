@@ -66,6 +66,15 @@ public class OrderService {
     }
 
     @Transactional
+    public void removeCup(long orderId, long cupId) {
+        Order order = findOrder(orderId);
+        Cup cup = order.removeCup(cupId)
+                .orElseThrow(() -> new NotFoundException(
+                        "UNKNOWN_CUP", "No cup with id " + cupId + " in order " + orderId));
+        cups.delete(cup);
+    }
+
+    @Transactional
     public OrderResponse pay(long orderId) {
         Order order = findOrder(orderId);
         List<Integer> cupPricesFen = new ArrayList<>();

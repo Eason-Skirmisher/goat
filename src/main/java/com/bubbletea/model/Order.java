@@ -20,6 +20,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 @Entity
 @Table(name = "customer_order")
@@ -71,6 +72,18 @@ public class Order {
         Cup cup = new Cup(this, drink, size, ice, toppings, priceFen);
         cups.add(cup);
         return cup;
+    }
+
+    public Optional<Cup> removeCup(long cupId) {
+        requireNew();
+        for (int index = 0; index < cups.size(); index++) {
+            Cup cup = cups.get(index);
+            if (Objects.equals(cup.getId(), cupId)) {
+                cups.remove(index);
+                return Optional.of(cup);
+            }
+        }
+        return Optional.empty();
     }
 
     public void pay() {

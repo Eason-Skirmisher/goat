@@ -334,11 +334,25 @@
   line-height: 1.35;
 }
 
-.cart-item-price {
+.cart-item-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   margin-top: auto;
+}
+
+.cart-item-price {
   color: var(--brand-dark);
   font-size: 15px;
   font-weight: 600;
+}
+
+.cart-item-remove {
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 13px;
 }
 
 .cart-subtotal {

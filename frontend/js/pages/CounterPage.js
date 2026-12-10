@@ -1,7 +1,7 @@
 // ------------------------------------------------------------------
 // PAGE: Counter, at #/counter
-// What it does: Choose a customer, start an order, add cups, pay or cancel.
-// It calls: GET /api/customers · GET /api/drinks · GET /api/toppings · POST /api/orders · POST /api/orders/{id}/cups · GET /api/orders/{id} · POST /api/orders/{id}/pay · POST /api/orders/{id}/cancel (all the calls are in js/api.js)
+// What it does: Choose a customer, start an order, add or remove cups, pay or cancel.
+// The requests for this page are in js/api.js.
 // To change it: The biggest page. Change it step by step, and test after each change.
 // ------------------------------------------------------------------
 import { computed, nextTick, onMounted, reactive, ref } from "vue";
@@ -71,7 +71,7 @@ export default {
       customizeDialog.value.showModal();
     }
 
-    // Runs one action on the order (add a cup, pay, cancel).
+    // Runs one action on the order (add or remove a cup, pay, cancel).
     // While it runs, busy is true: the buttons are disabled. If the API says no, the error goes in errorRef.
     // Returns true if it worked.
     async function runOrderAction(action, errorRef) {
@@ -107,6 +107,11 @@ export default {
         customizeDialog.value.close();
       }
     }
+
+    const removeCup = (cupId) => runOrderAction(async () => {
+      await api.removeCup(order.value.id, cupId);
+      order.value.cups = order.value.cups.filter((cup) => cup.id !== cupId);
+    }, orderError);
 
     const pay = () => runOrderAction(async () => {
       await api.payOrder(order.value.id);
@@ -159,7 +164,7 @@ export default {
     return {
       SHOP_NAME, drinks, toppings, customers, customerId, customerName, order, cups, cupsTotal, isOpen, busy,
       orderError, cupError, choice, customizeDialog, cartDialog,
-      openCustomize, addCup, pay, cancel, startNewOrder,
+      openCustomize, addCup, removeCup, pay, cancel, startNewOrder,
       ICE_VALUES, SIZES, describeCup, formatFen, iceLabel, kindLabel, toppingImage, toppingLabel, linkTo,
     };
   },
@@ -264,11 +269,17 @@ export default {
       <ul class="cart-items">
         <li v-for="cup in cups" :key="cup.id" class="cart-item">
           <span class="cart-item-photo"><DrinkImage :drink-id="cup.drinkId" :name="cup.drinkName" /></span>
-          <span class="cart-item-body">
+          <div class="cart-item-body">
             <strong>{{ cup.drinkName }}</strong>
             <small>{{ describeCup(cup) }}</small>
-            <span class="cart-item-price">{{ formatFen(cup.priceFen) }}</span>
-          </span>
+            <div class="cart-item-footer">
+              <span class="cart-item-price">{{ formatFen(cup.priceFen) }}</span>
+              <button v-if="isOpen" class="button-light cart-item-remove" type="button"
+                      :disabled="busy" :aria-label="'Remove ' + cup.drinkName" @click="removeCup(cup.id)">
+                Remove
+              </button>
+            </div>
+          </div>
         </li>
       </ul>
 

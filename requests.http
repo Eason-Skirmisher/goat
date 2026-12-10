@@ -11,6 +11,9 @@
 @deleteCustomerId = {{customerToDelete.response.body.$.id}}
 @studentCustomerId = {{studentCustomer.response.body.$.id}}
 @studentOrderId = {{studentOrder.response.body.$.id}}
+@paidCupId = {{scenarioCup.response.body.$.id}}
+@removalOrderId = {{removalOrder.response.body.$.id}}
+@removalCupId = {{removalCup.response.body.$.id}}
 
 ### 1. The menu, the cheapest first · 200
 GET {{base}}/drinks
@@ -75,6 +78,7 @@ Content-Type: application/json
 {"customerId": 999999}
 
 ### 13. Add a cup · 201, priceFen 2200 (D01 size L + PEARL + PUDDING)
+# @name scenarioCup
 POST {{base}}/orders/{{orderId}}/cups
 Content-Type: application/json
 
@@ -194,3 +198,42 @@ Content-Type: application/json
 ### 30. Pay as a student · 200, status PAID
 # Expect subtotalFen 2200, discountFen 220, totalFen 1980 and promotion STUDENT.
 POST {{base}}/orders/{{studentOrderId}}/pay
+
+# ----- Optional single-cup removal -----
+# Run request 6 first. Requests 33a and 36 also use the cup from request 13,
+# and request 36 expects that order to have been paid in request 21.
+
+### 31. Create an order for cup removal · 201, status NEW
+# @name removalOrder
+POST {{base}}/orders
+Content-Type: application/json
+
+{"customerId": {{customerId}}}
+
+### 32. Add the cup to keep · 201, priceFen 1700
+POST {{base}}/orders/{{removalOrderId}}/cups
+Content-Type: application/json
+
+{"drinkId": "D01", "size": "L", "ice": "LESS", "toppings": []}
+
+### 33. Add the cup to remove · 201, priceFen 2200
+# @name removalCup
+POST {{base}}/orders/{{removalOrderId}}/cups
+Content-Type: application/json
+
+{"drinkId": "D01", "size": "L", "ice": "LESS", "toppings": ["PEARL", "PUDDING"]}
+
+### 33a. Try removing a cup that belongs to another order · 404 UNKNOWN_CUP
+DELETE {{base}}/orders/{{removalOrderId}}/cups/{{paidCupId}}
+
+### 34. Remove only the second cup · 204
+DELETE {{base}}/orders/{{removalOrderId}}/cups/{{removalCupId}}
+
+### 35. Read the order again · 200, status NEW and only the 1700-fen cup remains
+GET {{base}}/orders/{{removalOrderId}}
+
+### 35a. Try removing the same cup again · 404 UNKNOWN_CUP
+DELETE {{base}}/orders/{{removalOrderId}}/cups/{{removalCupId}}
+
+### 36. Try removing a cup from the paid order · 400 INVALID_STATE
+DELETE {{base}}/orders/{{orderId}}/cups/{{paidCupId}}
