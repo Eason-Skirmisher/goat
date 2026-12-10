@@ -31,6 +31,13 @@ public class OrderQueryService {
         return toResponse(order);
     }
 
+    @Transactional(readOnly = true)
+    public List<OrderResponse> findByCustomer(long customerId) {
+        return orders.findByCustomerIdOrderByIdDesc(customerId).stream()
+                .map(OrderQueryService::toResponse)
+                .toList();
+    }
+
     private static OrderResponse toResponse(Order order) {
         List<CupResponse> cups = order.getCups().stream()
                 .map(OrderQueryService::toCupResponse)

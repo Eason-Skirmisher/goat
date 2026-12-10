@@ -13,6 +13,8 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 
     List<Order> findByStatus(OrderStatus status);
 
+    List<Order> findByCustomerIdOrderByIdDesc(long customerId);
+
     long countByStatus(OrderStatus status);
 
     @Query("select coalesce(sum(o.totalFen), 0) from Order o where o.status = :status")

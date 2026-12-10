@@ -1,5 +1,6 @@
 package com.bubbletea;
 
+import com.bubbletea.dto.OrderResponse;
 import com.bubbletea.model.Customer;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -9,10 +10,18 @@ public class CustomerService {
 
     private final CustomerRepository customers;
     private final OrderRepository orders;
+    private final OrderQueryService orderQueries;
 
-    public CustomerService(CustomerRepository customers, OrderRepository orders) {
+    public CustomerService(CustomerRepository customers, OrderRepository orders,
+                           OrderQueryService orderQueries) {
         this.customers = customers;
         this.orders = orders;
+        this.orderQueries = orderQueries;
+    }
+
+    public List<OrderResponse> ordersOf(long customerId) {
+        findCustomer(customerId);
+        return orderQueries.findByCustomer(customerId);
     }
 
     public List<CustomerResponse> findAll() {
