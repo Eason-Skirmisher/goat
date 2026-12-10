@@ -1,9 +1,16 @@
 # The scenario of the Bubble Tea API.
-# Use the REST Client extension in VS Code, or the HTTP Client in IntelliJ.
-# Start the API first: mvn spring-boot:run
-# The ids below are from a fresh database (run init.sql again to get them back).
+# Start the API with mvn spring-boot:run, then send the requests in order.
+# VS Code REST Client fills the IDs from the named responses. In IntelliJ,
+# set the ID variables below from the corresponding responses.
+# To rerun the order scenario, start again at request 6 for a fresh customer.
 
 @base = http://localhost:8080/api
+@customerId = {{scenarioCustomer.response.body.$.id}}
+@orderId = {{scenarioOrder.response.body.$.id}}
+@cancelOrderId = {{orderToCancel.response.body.$.id}}
+@deleteCustomerId = {{customerToDelete.response.body.$.id}}
+@studentCustomerId = {{studentCustomer.response.body.$.id}}
+@studentOrderId = {{studentOrder.response.body.$.id}}
 
 ### 1. The menu, the cheapest first · 200
 GET {{base}}/drinks
@@ -17,10 +24,11 @@ GET {{base}}/drinks/D99
 ### 4. The toppings · 200, four toppings
 GET {{base}}/toppings
 
-### 5. The customers · 200, an empty list at the start
+### 5. List customers · 200
 GET {{base}}/customers
 
-### 6. Add a customer · 201, the id is 1
+### 6. Add a customer · 201
+# @name scenarioCustomer
 POST {{base}}/customers
 Content-Type: application/json
 
@@ -39,22 +47,26 @@ Content-Type: application/json
 {"name": "Bob", "type": "TEACHER"}
 
 ### 9. Change the customer · 200
-PUT {{base}}/customers/1
+PUT {{base}}/customers/{{customerId}}
 Content-Type: application/json
 
 {"name": "Li Wei", "type": "REGULAR"}
+
+### 9a. Read the updated customer · 200, type REGULAR
+GET {{base}}/customers/{{customerId}}
 
 ### 10. A customer that does not exist · 404 UNKNOWN_CUSTOMER
 GET {{base}}/customers/999999
 
 # ----- Level 2: the orders and the cups -----
-# The write side is merged. Each request below shows its expected answer.
+# Run requests 13–20 before paying the order in request 21.
 
-### 11. Create an order · 201, the id is 1
+### 11. Create an order · 201, status NEW and cups []
+# @name scenarioOrder
 POST {{base}}/orders
 Content-Type: application/json
 
-{"customerId": 1}
+{"customerId": {{customerId}}}
 
 ### 12. An order for an unknown customer · 400 UNKNOWN_CUSTOMER
 POST {{base}}/orders
@@ -63,31 +75,37 @@ Content-Type: application/json
 {"customerId": 999999}
 
 ### 13. Add a cup · 201, priceFen 2200 (D01 size L + PEARL + PUDDING)
-POST {{base}}/orders/1/cups
+POST {{base}}/orders/{{orderId}}/cups
 Content-Type: application/json
 
 {"drinkId": "D01", "size": "L", "ice": "LESS", "toppings": ["PEARL", "PUDDING"]}
 
 ### 14. A hot fruit tea · 400 ICE_NOT_ALLOWED
-POST {{base}}/orders/1/cups
+POST {{base}}/orders/{{orderId}}/cups
 Content-Type: application/json
 
 {"drinkId": "D03", "size": "M", "ice": "HOT", "toppings": []}
 
 ### 15. Two toppings on a smoothie · 400 TOO_MANY_TOPPINGS
-POST {{base}}/orders/1/cups
+POST {{base}}/orders/{{orderId}}/cups
 Content-Type: application/json
 
 {"drinkId": "D05", "size": "M", "ice": "NORMAL", "toppings": ["PEARL", "PUDDING"]}
 
 ### 16. The same topping twice · 400 DUPLICATE_TOPPING
-POST {{base}}/orders/1/cups
+POST {{base}}/orders/{{orderId}}/cups
 Content-Type: application/json
 
 {"drinkId": "D01", "size": "M", "ice": "NORMAL", "toppings": ["PEARL", "PEARL"]}
 
+### 16a. An unknown topping · 400 INVALID_DATA
+POST {{base}}/orders/{{orderId}}/cups
+Content-Type: application/json
+
+{"drinkId": "D01", "size": "M", "ice": "NORMAL", "toppings": ["UNKNOWN"]}
+
 ### 17. An unknown drink in the body · 400 UNKNOWN_DRINK
-POST {{base}}/orders/1/cups
+POST {{base}}/orders/{{orderId}}/cups
 Content-Type: application/json
 
 {"drinkId": "D99", "size": "M", "ice": "NORMAL", "toppings": []}
@@ -98,25 +116,81 @@ Content-Type: application/json
 
 {"drinkId": "D01", "size": "M", "ice": "NORMAL", "toppings": []}
 
-### 19. Read the order · 200, with its cups
-GET {{base}}/orders/1
+### 19. Read the order · 200, status NEW and one cup priced at 2200
+GET {{base}}/orders/{{orderId}}
 
 ### 20. Read the orders by status · 200
 GET {{base}}/orders?status=NEW
 
-### 21. Pay the order · 200
-# Li Wei is REGULAR after request 9, so no promotion: the total is 2200.
-# If request 9 keeps Li Wei STUDENT, the total is 1980 (2200 - 220).
-POST {{base}}/orders/1/pay
+### 21. Pay the order · 200, status PAID
+# Request 9 makes the customer REGULAR. Expect subtotalFen 2200,
+# discountFen 0, totalFen 2200 and promotion NONE.
+POST {{base}}/orders/{{orderId}}/pay
 
 ### 22. Pay it again · 400 INVALID_STATE
-POST {{base}}/orders/1/pay
+POST {{base}}/orders/{{orderId}}/pay
 
 ### 23. Cancel a paid order · 400 INVALID_STATE
-POST {{base}}/orders/1/cancel
+POST {{base}}/orders/{{orderId}}/cancel
+
+### 23a. Create a separate order for cancellation · 201, status NEW
+# @name orderToCancel
+POST {{base}}/orders
+Content-Type: application/json
+
+{"customerId": {{customerId}}}
+
+### 23b. Pay the empty order · 400 INVALID_STATE
+POST {{base}}/orders/{{cancelOrderId}}/pay
+
+### 23c. Add a cup without toppings · 201, priceFen 1700 and toppings []
+POST {{base}}/orders/{{cancelOrderId}}/cups
+Content-Type: application/json
+
+{"drinkId": "D01", "size": "L", "ice": "LESS", "toppings": []}
+
+### 23d. Cancel the second order · 200, status CANCELLED
+POST {{base}}/orders/{{cancelOrderId}}/cancel
 
 ### 24. Delete the customer who has an order · 400 CUSTOMER_HAS_ORDERS
-DELETE {{base}}/customers/1
+DELETE {{base}}/customers/{{customerId}}
+
+### 24a. Create a customer without orders · 201
+# @name customerToDelete
+POST {{base}}/customers
+Content-Type: application/json
+
+{"name": "Delete test customer", "type": "REGULAR"}
+
+### 24b. Delete that customer · 204
+DELETE {{base}}/customers/{{deleteCustomerId}}
 
 ### 25. The report · 200, a bonus
 GET {{base}}/report
+
+### 26. The customer's order history · 200, newest order first
+GET {{base}}/customers/{{customerId}}/orders
+
+### 27. Create a student for the promotion check · 201
+# @name studentCustomer
+POST {{base}}/customers
+Content-Type: application/json
+
+{"name": "Promotion test student", "type": "STUDENT"}
+
+### 28. Create the student's order · 201
+# @name studentOrder
+POST {{base}}/orders
+Content-Type: application/json
+
+{"customerId": {{studentCustomerId}}}
+
+### 29. Add one large milk tea with pearl and pudding · 201, priceFen 2200
+POST {{base}}/orders/{{studentOrderId}}/cups
+Content-Type: application/json
+
+{"drinkId": "D01", "size": "L", "ice": "LESS", "toppings": ["PEARL", "PUDDING"]}
+
+### 30. Pay as a student · 200, status PAID
+# Expect subtotalFen 2200, discountFen 220, totalFen 1980 and promotion STUDENT.
+POST {{base}}/orders/{{studentOrderId}}/pay
