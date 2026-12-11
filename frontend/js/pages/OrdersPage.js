@@ -6,7 +6,9 @@
 // ------------------------------------------------------------------
 import { onMounted, ref, watch } from "vue";
 import { api } from "../api.js";
-import { ORDER_STATUSES, formatDateTime, formatFen } from "../format.js";
+import { flavorFor } from "../flavors.js";
+import DrinkImage from "../components/DrinkImage.js";
+import { ORDER_STATUSES, formatDateTime, formatFen, plural } from "../format.js";
 import { goTo, linkTo, route } from "../router.js";
 import { useRequest } from "../use-request.js";
 import ErrorBanner from "../components/ErrorBanner.js";
@@ -14,7 +16,7 @@ import OrderReceipt from "../components/OrderReceipt.js";
 
 export default {
   name: "OrdersPage",
-  components: { ErrorBanner, OrderReceipt },
+  components: { DrinkImage, ErrorBanner, OrderReceipt },
   setup() {
     const status = ref("");
     const orders = useRequest(api.orders, []);
@@ -76,28 +78,26 @@ export default {
     return {
       status, orders, selected, customerName, searchedId, busy, actionError, ORDER_STATUSES,
       search, change, pay: () => change(api.payOrder), cancel: () => change(api.cancelOrder),
-      formatDateTime, formatFen, linkTo,
+      formatDateTime, formatFen, plural, flavorFor, linkTo,
     };
   },
   template: `
     <section class="page" aria-labelledby="orders-title">
       <div class="page-intro">
         <div>
-          <h1 id="orders-title">Find your order.</h1>
-          <p>A little receipt for every good cup. <code class="contract-hint">GET /api/orders · GET /api/orders/{id}</code></p>
+          <h1 id="orders-title">Orders</h1>
         </div>
         <a class="button-dark" :href="linkTo('/counter')">New order</a>
       </div>
 
       <form class="search-card" @submit.prevent="search">
         <div class="search-card-copy">
-          <span class="search-card-icon" aria-hidden="true">#</span>
           <div><h2>Order lookup</h2><p>Enter the number of the order.</p></div>
         </div>
         <div class="search-card-controls">
           <label for="order-id" class="sr-only">Order id</label>
           <input id="order-id" v-model="searchedId" type="text" inputmode="numeric" autocomplete="off" placeholder="e.g. 3">
-          <button type="submit">Search order</button>
+          <button class="button-dark" type="submit">Search order</button>
         </div>
       </form>
 
@@ -116,20 +116,22 @@ export default {
           </div>
         </div>
         <ErrorBanner v-if="orders.error.value" :error="orders.error.value" retry @retry="orders.load(status)" />
-        <table class="data-table">
-          <caption>Orders</caption>
-          <thead><tr><th scope="col">Order</th><th scope="col">Customer</th><th scope="col">Cups</th><th scope="col">Status</th><th scope="col">Created</th><th scope="col">Total</th></tr></thead>
-          <tbody>
-            <tr v-for="order in orders.data.value" :key="order.id">
-              <th scope="row"><a :href="linkTo('/orders', { id: order.id })">Order {{ order.id }}</a></th>
-              <td>#{{ order.customerId }}</td>
-              <td>{{ order.cups ? order.cups.length : "—" }}</td>
-              <td><span class="status-pill" :data-status="order.status">{{ order.status }}</span></td>
-              <td>{{ formatDateTime(order.createdAt) }}</td>
-              <td>{{ order.status === "PAID" ? formatFen(order.totalFen) : "—" }}</td>
-            </tr>
-          </tbody>
-        </table>
+        <ul class="order-list-rows">
+          <li v-for="order in orders.data.value" :key="order.id" class="order-row"
+              :style="{ '--order-accent': flavorFor(order.cups?.[0]?.drinkId).accent }">
+            <span v-if="order.cups?.length" class="order-row-image">
+              <DrinkImage :drink-id="order.cups[0].drinkId" :name="order.cups[0].drinkName" />
+            </span>
+            <span v-else class="order-row-image" aria-hidden="true"></span>
+            <div class="order-row-info">
+              <a :href="linkTo('/orders', { id: order.id })">Order #{{ order.id }}</a>
+              <small>Customer #{{ order.customerId }} · {{ plural(order.cups?.length ?? 0, "cup") }}</small>
+              <small>{{ formatDateTime(order.createdAt) }}</small>
+            </div>
+            <span class="status-pill" :data-status="order.status">{{ order.status }}</span>
+            <strong v-if="order.status === 'PAID'" class="order-row-total">{{ formatFen(order.totalFen) }}</strong>
+          </li>
+        </ul>
         <p v-if="!orders.loading.value && !orders.error.value && orders.data.value.length === 0" class="empty-state">
           No order {{ status ? "with the status " + status : "yet" }}.
         </p>

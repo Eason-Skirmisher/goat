@@ -24,14 +24,13 @@ export default {
       <div class="receipt-top">
         <div>
           <span class="receipt-label">{{ SHOP_NAME }} receipt</span>
-          <h2>Order {{ order.id }}</h2>
+          <h2>Order #{{ order.id }}</h2>
         </div>
         <span class="status-pill" :data-status="order.status">{{ order.status }}</span>
       </div>
       <dl class="receipt-meta">
         <div><dt>Customer</dt><dd>{{ customerName || ('#' + order.customerId) }}</dd></div>
         <div><dt>Created</dt><dd>{{ formatDateTime(order.createdAt) }}</dd></div>
-        <div><dt>Promotion</dt><dd>{{ order.promotion ?? "—" }}</dd></div>
       </dl>
       <div class="receipt-items-heading">
         <h3>Cups</h3>
@@ -47,10 +46,11 @@ export default {
       </ul>
       <dl class="receipt-totals">
         <div><dt>Subtotal</dt><dd>{{ formatFen(order.subtotalFen) }}</dd></div>
-        <div><dt>Discount</dt><dd>− {{ formatFen(order.discountFen) }}</dd></div>
-        <div class="receipt-total"><dt>Total</dt><dd>{{ formatFen(order.totalFen) }}</dd></div>
+        <div><dt>Discount · {{ order.promotion ?? "NONE" }}</dt><dd>− {{ formatFen(order.discountFen) }}</dd></div>
+        <div class="receipt-total"><dt>{{ isPaid ? "Total paid" : "Total" }}</dt><dd>{{ formatFen(order.totalFen) }}</dd></div>
       </dl>
-      <p v-if="!isPaid" class="receipt-note">Subtotal, discount and total are computed by your API when the order is paid.</p>
+      <p v-if="!isPaid" class="receipt-note">Final totals appear after payment.</p>
+      <span class="ticket-barcode" aria-hidden="true"></span>
       <div v-if="canChange" class="receipt-actions">
         <button class="button-dark" type="button" :disabled="busy" @click="$emit('pay')">Pay</button>
         <button class="button-light" type="button" :disabled="busy" @click="$emit('cancel')">Cancel the order</button>
