@@ -9,6 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 @RestControllerAdvice
 public class ApiErrorHandler {
@@ -27,6 +28,12 @@ public class ApiErrorHandler {
 
     @ExceptionHandler({MethodArgumentNotValidException.class, HttpMessageNotReadableException.class})
     public ResponseEntity<ErrorResponse> invalidData(Exception exception) {
+        return ResponseEntity.badRequest()
+                .body(new ErrorResponse(400, "INVALID_DATA", "The request is invalid"));
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ErrorResponse> badParameter(MethodArgumentTypeMismatchException exception) {
         return ResponseEntity.badRequest()
                 .body(new ErrorResponse(400, "INVALID_DATA", "The request is invalid"));
     }
