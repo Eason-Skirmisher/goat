@@ -52,10 +52,13 @@ class OrderStateTest {
         BadRequestException cancelError = assertThrows(BadRequestException.class, order::cancel);
         BadRequestException addCupError = assertThrows(BadRequestException.class,
                 () -> order.addCup(drink, Size.M, Ice.NORMAL, List.of(), 1400));
+        BadRequestException removeCupError = assertThrows(BadRequestException.class,
+                () -> order.removeCup(1L));
 
         assertEquals("INVALID_STATE", payError.getError());
         assertEquals("INVALID_STATE", cancelError.getError());
         assertEquals("INVALID_STATE", addCupError.getError());
+        assertEquals("INVALID_STATE", removeCupError.getError());
         assertEquals(OrderStatus.PAID, order.getStatus());
         assertEquals(1, order.getCups().size());
         assertEquals(0, order.getDiscountFen());

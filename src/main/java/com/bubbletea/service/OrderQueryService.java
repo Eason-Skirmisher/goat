@@ -53,7 +53,7 @@ public class OrderQueryService {
                 order.getDiscountFen(),
                 order.getTotalFen(),
                 order.getPromotion(),
-                order.getCreatedAt());
+                order.getCreatedAt().withNano(0));
     }
 
     private static CupResponse toCupResponse(Cup cup) {

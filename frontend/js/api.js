@@ -89,6 +89,7 @@ export const api = {
   order: (id) => send("GET", `/orders/${id}`),
   createOrder: (customerId) => send("POST", "/orders", { customerId }),
   addCup: (orderId, cup) => send("POST", `/orders/${orderId}/cups`, cup),
+  removeCup: (orderId, cupId) => send("DELETE", `/orders/${orderId}/cups/${cupId}`),
   payOrder: (id) => send("POST", `/orders/${id}/pay`),
   cancelOrder: (id) => send("POST", `/orders/${id}/cancel`),
 
