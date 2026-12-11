@@ -1,7 +1,9 @@
 package com.bubbletea;
 
 import com.bubbletea.dto.ReportResponse;
+import com.bubbletea.model.Order;
 import com.bubbletea.model.OrderStatus;
+import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,8 +18,8 @@ public class ReportService {
 
     @Transactional(readOnly = true)
     public ReportResponse report() {
-        return new ReportResponse(
-                orders.sumTotalFenByStatus(OrderStatus.PAID),
-                orders.countByStatus(OrderStatus.PAID));
+        List<Order> paidOrders = orders.findByStatus(OrderStatus.PAID);
+        long revenueFen = paidOrders.stream().mapToLong(Order::getTotalFen).sum();
+        return new ReportResponse(revenueFen, paidOrders.size());
     }
 }

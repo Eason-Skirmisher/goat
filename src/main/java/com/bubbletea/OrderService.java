@@ -119,7 +119,7 @@ public class OrderService {
                 order.getDiscountFen(),
                 order.getTotalFen(),
                 order.getPromotion(),
-                order.getCreatedAt());
+                order.getCreatedAt().withNano(0));
     }
 
     private CupResponse toCupResponse(Cup cup) {
@@ -147,7 +147,8 @@ public class OrderService {
     private List<Topping> findToppings(DrinkKind kind, List<String> codes) {
         int maxToppings = kind == DrinkKind.SMOOTHIE ? 1 : 3;
         if (codes.size() > maxToppings) {
-            throw new BadRequestException("TOO_MANY_TOPPINGS", "At most " + maxToppings + " toppings are allowed");
+            String limit = maxToppings == 1 ? "1 topping is allowed" : maxToppings + " toppings are allowed";
+            throw new BadRequestException("TOO_MANY_TOPPINGS", "At most " + limit);
         }
         Set<String> seen = new HashSet<>();
         List<Topping> selected = new ArrayList<>();
