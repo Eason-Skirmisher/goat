@@ -1,4 +1,4 @@
-package com.bubbletea;
+package com.bubbletea.dto;
 
 import com.bubbletea.model.Topping;
 

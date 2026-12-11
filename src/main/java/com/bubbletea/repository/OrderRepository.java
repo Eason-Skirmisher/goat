@@ -1,4 +1,4 @@
-package com.bubbletea;
+package com.bubbletea.repository;
 
 import com.bubbletea.model.Order;
 import com.bubbletea.model.OrderStatus;
