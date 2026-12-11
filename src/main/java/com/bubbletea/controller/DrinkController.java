@@ -1,5 +1,7 @@
-package com.bubbletea;
+package com.bubbletea.controller;
 
+import com.bubbletea.dto.DrinkResponse;
+import com.bubbletea.service.DrinkService;
 import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;

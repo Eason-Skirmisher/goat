@@ -1,7 +1,8 @@
-package com.bubbletea;
+package com.bubbletea.controller;
 
 import com.bubbletea.dto.OrderResponse;
 import com.bubbletea.model.OrderStatus;
+import com.bubbletea.service.OrderQueryService;
 import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;

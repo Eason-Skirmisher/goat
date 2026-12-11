@@ -1,6 +1,7 @@
-package com.bubbletea;
+package com.bubbletea.service;
 
-import com.bubbletea.model.Topping;
+import com.bubbletea.dto.ToppingResponse;
+import com.bubbletea.repository.ToppingRepository;
 import java.util.List;
 import org.springframework.stereotype.Service;
 
