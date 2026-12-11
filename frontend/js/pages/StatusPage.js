@@ -109,7 +109,7 @@ export default {
     <section class="page" aria-labelledby="status-title">
       <div class="page-intro">
         <div>
-          <h1 id="status-title">Is my API ready?</h1>
+          <h1 id="status-title">API check</h1>
           <p>The GET requests of the contract, sent to <code class="contract-hint">{{ API_URL }}</code>. Nothing is written in your database.</p>
         </div>
         <button class="button-dark" type="button" :disabled="running" @click="runAll">Run again <span aria-hidden="true">↻</span></button>
@@ -121,24 +121,18 @@ export default {
             {{ line.level }}: {{ line.passed }} / {{ line.total }}
           </span>
         </p>
-        <table class="data-table status-table">
-          <caption>Contract checks</caption>
-          <thead><tr><th scope="col">Level</th><th scope="col">Request</th><th scope="col">Expected</th><th scope="col">Your API</th></tr></thead>
-          <tbody>
-            <tr v-for="result in results" :key="result.path" :data-state="result.state" :data-passed="result.passed">
-              <td>{{ result.level }}</td>
-              <th scope="row"><code>GET /api{{ result.path }}</code></th>
-              <td>{{ result.expected }}</td>
-              <td class="status-answer">
-                <span v-if="result.state !== 'done'">{{ result.state === "running" ? "…" : "" }}</span>
-                <template v-else>
-                  <strong>{{ result.passed ? "✓" : "✗" }} {{ result.answer }}</strong>
-                  <small v-if="result.message">{{ result.message }}</small>
-                </template>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <ul class="status-checks" aria-label="Contract checks">
+          <li v-for="result in results" :key="result.path" class="status-check"
+              :data-state="result.state" :data-passed="result.passed">
+            <span class="status-check-icon" aria-hidden="true">{{ result.state === "done" ? (result.passed ? "✓" : "×") : "…" }}</span>
+            <span class="status-check-request">
+              <strong><code>GET /api{{ result.path }}</code></strong>
+              <small>{{ result.level }} · {{ result.expected }}</small>
+              <small v-if="result.message">{{ result.message }}</small>
+            </span>
+            <span class="status-answer" v-if="result.state === 'done'">{{ result.answer }}</span>
+          </li>
+        </ul>
         <p class="form-note">The POST, PUT and DELETE requests change your data: test them from the pages, or with REST Client.</p>
       </div>
     </section>

@@ -6,6 +6,7 @@
 // ------------------------------------------------------------------
 import { computed, onMounted, ref } from "vue";
 import { api } from "../api.js";
+import { flavorFor } from "../flavors.js";
 import { formatFen, kindLabel, plural } from "../format.js";
 import { linkTo } from "../router.js";
 import { useRequest } from "../use-request.js";
@@ -26,14 +27,14 @@ export default {
       (kind.value === "" || drink.kind === kind.value)
       && drink.name.toLowerCase().includes(search.value.trim().toLowerCase())));
 
-    return { drinks, search, kind, kinds, visibleDrinks, formatFen, kindLabel, plural, linkTo };
+    return { drinks, search, kind, kinds, visibleDrinks, formatFen, kindLabel, plural, flavorFor, linkTo };
   },
   template: `
     <section class="page" aria-labelledby="menu-title">
       <div class="page-intro">
         <div>
-          <h1 id="menu-title">Find your perfect sip.</h1>
-          <p>Something lovely for every mood. <code class="contract-hint">GET /api/drinks</code></p>
+          <h1 id="menu-title">Menu</h1>
+          <p>Milk tea, fruit tea and smoothies.</p>
         </div>
         <span class="page-count" role="status">{{ drinks.loading.value ? "Loading drinks…" : plural(visibleDrinks.length, "drink") }}</span>
       </div>
@@ -53,11 +54,12 @@ export default {
       <ErrorBanner v-if="drinks.error.value" :error="drinks.error.value" retry @retry="drinks.load" />
 
       <div class="menu-grid">
-        <a v-for="drink in visibleDrinks" :key="drink.id" class="menu-card" :href="linkTo('/counter', { drink: drink.id })">
+        <a v-for="drink in visibleDrinks" :key="drink.id" class="menu-card" :style="{ '--drink-field': flavorFor(drink.id).field, '--drink-deep': flavorFor(drink.id).deep }"
+           :href="linkTo('/counter', { drink: drink.id })">
           <span class="menu-card-visual"><DrinkImage :drink-id="drink.id" :name="drink.name" /></span>
           <span class="menu-card-detail">
             <span class="menu-card-kind">{{ kindLabel(drink.kind) }}</span>
-            <h2>{{ drink.name }}</h2>
+            <h2 class="menu-card-title">{{ drink.name }}</h2>
             <span class="menu-card-bottom">
               <span class="menu-card-prices">
                 <strong>M {{ formatFen(drink.priceMFen) }}</strong>

@@ -4,10 +4,10 @@
 // The requests for this page are in js/api.js.
 // To change it: The biggest page. Change it step by step, and test after each change.
 // ------------------------------------------------------------------
-import { computed, nextTick, onMounted, reactive, ref } from "vue";
+import { computed, onMounted, reactive, ref, watch } from "vue";
 import { api } from "../api.js";
-import { SHOP_NAME } from "../config.js";
-import { ICE_VALUES, SIZES, describeCup, formatFen, iceLabel, kindLabel, toppingImage, toppingLabel } from "../format.js";
+import { animateCupBubbles, flavorChanging, flavorFading, reducesMotion, selectedFlavor, selectFlavor, toppingColor } from "../flavors.js";
+import { ICE_VALUES, SIZES, describeCup, formatFen, iceLabel, plural, toppingLabel } from "../format.js";
 import { linkTo, route } from "../router.js";
 import { useRequest } from "../use-request.js";
 import DrinkImage from "../components/DrinkImage.js";
@@ -56,19 +56,22 @@ export default {
     const cupError = ref(null);
     const choice = reactive({ drink: null, size: "M", ice: "NORMAL", toppings: [] });
 
-    const customizeDialog = ref(null);
-    const cartDialog = ref(null);
+    const ticket = ref(null);
+    const printedCupId = ref(null);
 
     const cups = computed(() => order.value?.cups ?? []);
     const cupsTotal = computed(() => cups.value.reduce((sum, cup) => sum + (cup.priceFen ?? 0), 0));
     const isOpen = computed(() => order.value?.status === "NEW");
-    const customerName = computed(() =>
-      customers.data.value.find((customer) => String(customer.id) === customerId.value)?.name ?? "");
+    function chooseDrink(drink, trigger, size = "M") {
+      selectFlavor(drink.id, trigger, () => {
+        Object.assign(choice, { drink, size, ice: "NORMAL", toppings: [] });
+        cupError.value = null;
+      });
+    }
 
-    function openCustomize(drink) {
-      Object.assign(choice, { drink, size: "M", ice: "NORMAL", toppings: [] });
-      cupError.value = null;
-      customizeDialog.value.showModal();
+    function showTicket() {
+      ticket.value?.scrollIntoView({ behavior: reducesMotion() ? "instant" : "smooth", block: "start" });
+      ticket.value?.focus({ preventScroll: true });
     }
 
     // Runs one action on the order (add or remove a cup, pay, cancel).
@@ -88,23 +91,27 @@ export default {
       }
     }
 
-    async function addCup() {
+    async function addCup(event) {
+      if (!choice.drink || busy.value || flavorChanging.value) return;
       if (!order.value && customerId.value === "") {
-        cupError.value = new Error("Choose a customer first, at the top of the page.");
+        cupError.value = new Error("Choose a customer on the order ticket first.");
         return;
       }
+      const trigger = event.currentTarget;
+      let addedCup;
       const added = await runOrderAction(async () => {
         if (!order.value) {
           order.value = await api.createOrder(Number(customerId.value));
           rememberOrder(order.value.id);
         }
-        await api.addCup(order.value.id, {
+        addedCup = await api.addCup(order.value.id, {
           drinkId: choice.drink.id, size: choice.size, ice: choice.ice, toppings: [...choice.toppings],
         });
         order.value = await api.order(order.value.id);
       }, cupError);
       if (added) {
-        customizeDialog.value.close();
+        printedCupId.value = addedCup.id;
+        animateCupBubbles(trigger, ticket.value, addedCup.drinkId, addedCup.toppings ?? choice.toppings);
       }
     }
 
@@ -129,7 +136,7 @@ export default {
       order.value = null;
       orderError.value = null;
       forgetOrder();
-      cartDialog.value.close();
+      printedCupId.value = null;
     }
 
     async function restoreOrder() {
@@ -148,161 +155,142 @@ export default {
       forgetOrder();
     }
 
-    async function openDrinkFromLink() {
-      const drink = drinks.data.value.find((item) => item.id === route.query.drink);
+    function openDrinkFromLink() {
+      const menu = drinks.data.value;
+      const linkedDrink = menu.find((drink) => drink.id === route.query.drink);
+      const drink = linkedDrink ?? menu.find((item) => item.id === selectedFlavor.value) ?? menu[0];
       if (drink) {
-        await nextTick();
-        openCustomize(drink);
+        chooseDrink(drink, null, linkedDrink && route.query.size === "L" ? "L" : "M");
       }
     }
 
-    onMounted(async () => {
-      await Promise.all([drinks.load(), toppings.load(), customers.load(), restoreOrder()]);
-      await openDrinkFromLink();
-    });
+    async function loadDrinks() {
+      await drinks.load();
+      openDrinkFromLink();
+    }
+
+    onMounted(() => Promise.all([loadDrinks(), toppings.load(), customers.load(), restoreOrder()]));
+    watch(() => route.query.drink, openDrinkFromLink);
 
     return {
-      SHOP_NAME, drinks, toppings, customers, customerId, customerName, order, cups, cupsTotal, isOpen, busy,
-      orderError, cupError, choice, customizeDialog, cartDialog,
-      openCustomize, addCup, removeCup, pay, cancel, startNewOrder,
-      ICE_VALUES, SIZES, describeCup, formatFen, iceLabel, kindLabel, toppingImage, toppingLabel, linkTo,
+      drinks, toppings, customers, customerId, order, cups, cupsTotal, isOpen, busy, ticket, printedCupId,
+      orderError, cupError, choice, flavorFading, flavorChanging, chooseDrink, showTicket,
+      addCup, removeCup, pay, cancel, startNewOrder, loadDrinks,
+      ICE_VALUES, SIZES, describeCup, formatFen, iceLabel, plural, toppingColor, toppingLabel, linkTo,
     };
   },
   template: `
     <section class="page counter-page" aria-labelledby="counter-title">
       <div class="page-intro">
-        <div>
-          <h1 id="counter-title">Choose your drink.</h1>
-          <p>Made your way, one cup at a time.</p>
-        </div>
+        <h1 id="counter-title">Counter</h1>
+        <button v-if="cups.length" class="button-light counter-ticket-link" type="button" @click="showTicket">Your order · {{ cups.length }}</button>
       </div>
 
-      <div class="customer-bar">
-        <label for="counter-customer">Customer</label>
-        <select id="counter-customer" v-model="customerId" :disabled="order !== null">
-          <option value="" disabled>Choose a customer</option>
-          <option v-for="customer in customers.data.value" :key="customer.id" :value="String(customer.id)">
-            {{ customer.name }} · {{ customer.type }}
-          </option>
-        </select>
-        <a class="text-link" :href="linkTo('/customers')">New customer</a>
-        <span v-if="order" class="customer-bar-order">Order {{ order.id }} · <span class="status-pill" :data-status="order.status">{{ order.status }}</span></span>
-      </div>
+      <div class="counter-layout">
+        <div class="counter-builder">
+          <ErrorBanner v-if="drinks.error.value" :error="drinks.error.value" retry @retry="loadDrinks" />
+          <div v-if="drinks.loading.value" class="empty-state" role="status">Loading drinks…</div>
+          <div v-else-if="drinks.data.value.length" class="flavor-picker counter-picker" role="group" aria-label="Drink">
+            <button v-for="drink in drinks.data.value" :key="drink.id" class="flavor-pick" type="button"
+                    :aria-pressed="choice.drink?.id === drink.id" :disabled="busy" @click="chooseDrink(drink, $event.currentTarget)">
+              <DrinkImage :drink-id="drink.id" :name="drink.name" />
+              <strong>{{ drink.name }}</strong>
+              <small>{{ formatFen(drink.priceMFen) }}</small>
+            </button>
+          </div>
+          <div v-else-if="!drinks.error.value" class="empty-state">The menu is empty.</div>
 
-      <ErrorBanner v-if="customers.error.value" :error="customers.error.value" retry @retry="customers.load" />
-      <ErrorBanner v-if="drinks.error.value" :error="drinks.error.value" retry @retry="drinks.load" />
-
-      <div class="counter-grid">
-        <button v-for="drink in drinks.data.value" :key="drink.id" class="counter-product" type="button" @click="openCustomize(drink)">
-          <span class="counter-product-photo"><DrinkImage :drink-id="drink.id" :name="drink.name" /></span>
-          <span class="counter-product-details">
-            <span class="counter-product-name">{{ drink.name }}</span>
-            <span class="counter-product-price">{{ formatFen(drink.priceMFen) }}</span>
-          </span>
-        </button>
-      </div>
-    </section>
-
-    <button class="cart-fab" type="button" :aria-label="'Open your order, ' + cups.length + ' cups'" @click="cartDialog.showModal()">
-      <span>Your order</span><strong>{{ cups.length }}</strong>
-    </button>
-
-    <dialog ref="customizeDialog" class="dialog customize-dialog" aria-labelledby="customize-title">
-      <template v-if="choice.drink">
-        <button class="dialog-close" type="button" aria-label="Close" @click="customizeDialog.close()">×</button>
-        <div class="customize-layout">
-          <div class="customize-photo"><DrinkImage :drink-id="choice.drink.id" :name="choice.drink.name" /></div>
-          <div class="customize-details">
-            <span class="card-kicker">{{ kindLabel(choice.drink.kind) }}</span>
-            <h2 id="customize-title">{{ choice.drink.name }}</h2>
-
-            <fieldset class="choice-row">
+          <div v-if="choice.drink" class="cup-builder flavor-fade" :class="{ 'is-fading': flavorFading }">
+            <fieldset class="choice-row" :disabled="busy">
               <legend>Size</legend>
               <label v-for="size in SIZES" :key="size" class="choice-pill">
                 <input v-model="choice.size" type="radio" name="size" :value="size">
                 <span>{{ size }} <small>{{ formatFen(size === "M" ? choice.drink.priceMFen : choice.drink.priceLFen) }}</small></span>
               </label>
             </fieldset>
-
-            <fieldset class="choice-row">
+            <fieldset class="choice-row" :disabled="busy">
               <legend>Ice</legend>
               <label v-for="ice in ICE_VALUES" :key="ice" class="choice-pill">
                 <input v-model="choice.ice" type="radio" name="ice" :value="ice">
                 <span>{{ iceLabel(ice) }}</span>
               </label>
             </fieldset>
-
-            <fieldset class="topping-fieldset">
+            <fieldset class="choice-row counter-toppings" :disabled="busy">
               <legend>Toppings</legend>
               <ErrorBanner v-if="toppings.error.value" :error="toppings.error.value" retry @retry="toppings.load" />
-              <div class="topping-grid">
-                <label v-for="topping in toppings.data.value" :key="topping.code" class="topping-choice">
-                  <input v-model="choice.toppings" type="checkbox" :value="topping.code">
-                  <img :src="toppingImage(topping.code)" alt="">
-                  <strong>{{ toppingLabel(topping.code) }}</strong>
-                  <small>+ {{ formatFen(topping.priceFen) }}</small>
-                </label>
-              </div>
+              <label v-for="topping in toppings.data.value" :key="topping.code" class="choice-pill">
+                <input v-model="choice.toppings" type="checkbox" :value="topping.code">
+                <span>
+                  <i class="topping-dot" :style="{ backgroundColor: toppingColor(topping.code) }" aria-hidden="true"></i>
+                  {{ toppingLabel(topping.code) }} <small>+{{ formatFen(topping.priceFen) }}</small>
+                </span>
+              </label>
             </fieldset>
-
-            <p class="form-note">The page checks nothing: your API computes the price and applies the rules of the shop.</p>
             <ErrorBanner v-if="cupError" :error="cupError" />
-            <button class="button-dark button-wide" type="button" :disabled="busy" @click="addCup">
-              Add to order
-            </button>
+            <button class="button-dark counter-add" type="button"
+                    :disabled="busy || flavorChanging || (order !== null && !isOpen)" @click="addCup">Add cup</button>
           </div>
         </div>
-      </template>
-    </dialog>
 
-    <dialog ref="cartDialog" class="dialog cart-dialog" aria-labelledby="cart-title">
-      <div class="cart-header">
-        <div>
-          <span class="card-kicker">{{ order ? "Order " + order.id : SHOP_NAME }}</span>
-          <h2 id="cart-title">Your order</h2>
-          <p v-if="customerName" class="cart-customer">For {{ customerName }}</p>
-        </div>
-        <button class="dialog-close" type="button" aria-label="Close" @click="cartDialog.close()">×</button>
-      </div>
-
-      <p v-if="cups.length === 0" class="empty-state">No cup yet. Choose a drink.</p>
-      <ul class="cart-items">
-        <li v-for="cup in cups" :key="cup.id" class="cart-item">
-          <span class="cart-item-photo"><DrinkImage :drink-id="cup.drinkId" :name="cup.drinkName" /></span>
-          <div class="cart-item-body">
-            <strong>{{ cup.drinkName }}</strong>
-            <small>{{ describeCup(cup) }}</small>
-            <div class="cart-item-footer">
-              <span class="cart-item-price">{{ formatFen(cup.priceFen) }}</span>
-              <button v-if="isOpen" class="button-light cart-item-remove" type="button"
-                      :disabled="busy" :aria-label="'Remove ' + cup.drinkName" @click="removeCup(cup.id)">
-                Remove
-              </button>
+        <aside ref="ticket" class="order-ticket" tabindex="-1" aria-labelledby="ticket-title">
+          <div class="ticket-heading">
+            <div>
+              <h2 id="ticket-title">{{ order ? "Order #" + order.id : "New order" }}</h2>
+              <p role="status">{{ plural(cups.length, "cup") }}</p>
             </div>
+            <span v-if="order" class="status-pill" :data-status="order.status">{{ order.status }}</span>
           </div>
-        </li>
-      </ul>
 
-      <dl v-if="order && order.status === 'PAID'" class="receipt-totals">
-        <div><dt>Subtotal</dt><dd>{{ formatFen(order.subtotalFen) }}</dd></div>
-        <div><dt>Discount · {{ order.promotion }}</dt><dd>− {{ formatFen(order.discountFen) }}</dd></div>
-        <div class="receipt-total"><dt>Total paid</dt><dd>{{ formatFen(order.totalFen) }}</dd></div>
-      </dl>
-      <div v-else class="cart-subtotal"><span>Sum of the cups</span><strong>{{ formatFen(cupsTotal) }}</strong></div>
+          <div class="ticket-customer">
+            <label for="counter-customer">Customer</label>
+            <a class="text-link" :href="linkTo('/customers')">New customer</a>
+            <select id="counter-customer" v-model="customerId" :disabled="order !== null || busy || customers.loading.value">
+              <option value="" disabled>{{ customers.loading.value ? "Loading customers…" : "Choose a customer" }}</option>
+              <option v-for="customer in customers.data.value" :key="customer.id" :value="String(customer.id)">
+                {{ customer.name }} · {{ customer.type }}
+              </option>
+            </select>
+          </div>
+          <ErrorBanner v-if="customers.error.value" :error="customers.error.value" retry @retry="customers.load" />
 
-      <ErrorBanner v-if="orderError" :error="orderError" />
+          <div v-if="!cups.length" class="ticket-empty">
+            <svg viewBox="0 0 80 100" width="44" height="55" fill="none" stroke="currentColor" stroke-width="3"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 32h44l-5 60H23z" stroke-dasharray=".1 7"/><path d="M14 32h52M46 32l7-22 11-4"/>
+            </svg>
+            <p>No cups yet</p>
+          </div>
+          <ul v-else class="ticket-items">
+            <li v-for="cup in cups" :key="cup.id" class="ticket-item" :class="{ 'ticket-printed': cup.id === printedCupId }">
+              <strong>{{ cup.drinkName }}</strong>
+              <strong>{{ formatFen(cup.priceFen) }}</strong>
+              <small>{{ describeCup(cup) }}</small>
+              <button v-if="isOpen" class="ticket-remove" type="button" :disabled="busy"
+                      :aria-label="'Remove ' + cup.drinkName" @click="removeCup(cup.id)">Remove</button>
+            </li>
+          </ul>
 
-      <div v-if="isOpen" class="form-actions">
-        <button class="button-dark button-wide" type="button" :disabled="busy" @click="pay">Pay</button>
-        <button class="button-light" type="button" :disabled="busy" @click="cancel">Cancel the order</button>
+          <dl v-if="order && order.status === 'PAID'" class="ticket-totals">
+            <div><dt>Subtotal</dt><dd>{{ formatFen(order.subtotalFen) }}</dd></div>
+            <div><dt>Discount · {{ order.promotion }}</dt><dd>− {{ formatFen(order.discountFen) }}</dd></div>
+            <div class="ticket-total"><dt>Total paid</dt><dd>{{ formatFen(order.totalFen) }}</dd></div>
+          </dl>
+          <dl v-else class="ticket-totals">
+            <div class="ticket-total"><dt>Subtotal</dt><dd>{{ formatFen(cupsTotal) }}</dd></div>
+          </dl>
+          <span class="ticket-barcode" aria-hidden="true"></span>
+          <ErrorBanner v-if="orderError" :error="orderError" />
+
+          <div v-if="!order || isOpen" class="ticket-actions">
+            <button class="button-dark button-wide" type="button" :disabled="!order || !cups.length || busy" @click="pay">Pay</button>
+            <button v-if="isOpen" class="ticket-secondary" type="button" :disabled="busy" @click="cancel">Cancel the order</button>
+          </div>
+          <div v-else class="ticket-actions">
+            <button class="button-dark button-wide" type="button" @click="startNewOrder">Start a new order</button>
+            <a class="ticket-secondary" :href="linkTo('/orders', { id: order.id })">See the receipt</a>
+          </div>
+        </aside>
       </div>
-      <div v-else-if="order" class="success-note" role="status">
-        <strong>Order {{ order.id }} is {{ order.status }}.</strong>
-        <div class="form-actions">
-          <a class="text-link" :href="linkTo('/orders', { id: order.id })">See the receipt</a>
-          <button class="button-dark" type="button" @click="startNewOrder">Start a new order</button>
-        </div>
-      </div>
-    </dialog>
+    </section>
   `,
 };

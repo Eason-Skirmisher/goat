@@ -10,10 +10,10 @@ export const API_URL = "http://localhost:8080/api";
 export const SHOP_NAME = "Bubble & Co";
 
 // The text at the bottom of every page.
-export const FOOTER_TEXT = "Bubble & Co · a frontend for your Spring Boot API";
+export const FOOTER_TEXT = "Bubble & Co";
 
 // The drink of the day, in the banner of the home page: the id of a drink, like "D01".
-export const FEATURED_DRINK_ID = "D05";
+export const FEATURED_DRINK_ID = "D02";
 
 // The links at the top of the page. To hide a page, put // in front of its line.
 // The pages themselves are in js/pages/.

@@ -1,38 +1,30 @@
-/* The API check page: js/pages/StatusPage.js */
-
-.status-table td:first-child {
-  width: 64px;
+.status-summary { display: flex; flex-wrap: wrap; gap: 7px; margin: 0 0 9px; }
+.status-checks { margin: 0; padding: 0; list-style: none; }
+.status-check {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line-soft);
 }
-
-.status-summary {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0 0 14px;
+.status-check-icon {
+  display: grid;
+  place-items: center;
+  width: 31px;
+  height: 31px;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  color: var(--deep);
+  font-weight: 800;
 }
+.status-check[data-passed="true"] .status-check-icon { background: var(--deep); color: var(--paper); }
+.status-check[data-state="done"][data-passed="false"] .status-check-icon { background: var(--error-bg); color: var(--error-ink); }
+.status-check-request { display: grid; overflow-wrap: anywhere; }
+.status-check-request small { color: var(--ink-soft); }
+.status-answer { font-weight: 750; }
 
-.status-summary .status-pill[data-complete="true"] {
-  background: #dff3e6;
-  color: var(--success);
-}
-
-.status-answer strong {
-  display: block;
-  font-weight: 600;
-}
-
-.status-answer small {
-  display: block;
-  margin-top: 4px;
-  color: var(--ink-muted);
-  font-size: 13px;
-  line-height: 1.4;
-}
-
-.status-table tr[data-passed="true"] .status-answer strong {
-  color: var(--success);
-}
-
-.status-table tr[data-state="done"][data-passed="false"] .status-answer strong {
-  color: #c0392b;
+@media (max-width: 540px) {
+  .status-check { grid-template-columns: auto minmax(0, 1fr); }
+  .status-answer { grid-column: 2; }
 }

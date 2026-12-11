@@ -94,15 +94,13 @@ export default {
     <section class="page" aria-labelledby="customers-title">
       <div class="page-intro">
         <div>
-          <h1 id="customers-title">Our regulars.</h1>
-          <p>Every cup has a name. <code class="contract-hint">GET · POST · PUT · DELETE /api/customers</code></p>
+          <h1 id="customers-title">Customers</h1>
         </div>
         <span class="page-count" role="status">{{ customers.loading.value ? "Loading…" : plural(customers.data.value.length, "customer") }}</span>
       </div>
 
       <div class="two-columns">
         <form class="card customer-form" @submit.prevent="save">
-          <span class="card-kicker">{{ form.id === null ? "POST /api/customers" : "PUT /api/customers/" + form.id }}</span>
           <h2>{{ form.id === null ? "New customer" : "Edit customer " + form.id }}</h2>
           <label for="customer-name">Name</label>
           <input id="customer-name" v-model="form.name" type="text" autocomplete="off" placeholder="e.g. Li Wei">
@@ -113,7 +111,6 @@ export default {
               <span>{{ type }}</span>
             </label>
           </fieldset>
-          <p class="form-note">The page sends what you type, even an empty name: your API must answer 400 INVALID_DATA.</p>
           <div class="form-actions">
             <button class="button-dark" type="submit" :disabled="saving">{{ form.id === null ? "Add customer" : "Save" }}</button>
             <button v-if="form.id !== null" class="button-light" type="button" @click="cancelEdit">Cancel</button>
@@ -124,22 +121,20 @@ export default {
           <ErrorBanner v-if="customers.error.value" :error="customers.error.value" retry @retry="customers.load" />
           <ErrorBanner v-if="actionError" :error="actionError" />
           <p v-if="notice" class="success-note" role="status">{{ notice }}</p>
-          <table class="data-table">
-            <caption>Customers</caption>
-            <thead><tr><th scope="col">Id</th><th scope="col">Name</th><th scope="col">Type</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
-            <tbody>
-              <tr v-for="customer in customers.data.value" :key="customer.id">
-                <td>{{ customer.id }}</td>
-                <th scope="row">{{ customer.name }}</th>
-                <td><span class="type-pill">{{ customer.type }}</span></td>
-                <td class="row-actions">
-                  <button type="button" @click="showHistory(customer)">History</button>
-                  <button type="button" @click="edit(customer)">Edit</button>
-                  <button type="button" :disabled="saving" @click="remove(customer)">Delete</button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+          <ul class="customers-list">
+            <li v-for="customer in customers.data.value" :key="customer.id" class="customer-row">
+              <span class="customer-avatar" aria-hidden="true">{{ customer.name.charAt(0).toUpperCase() }}</span>
+              <div class="customer-row-info">
+                <strong>{{ customer.name }}</strong>
+                <small>{{ customer.type }} · #{{ customer.id }}</small>
+              </div>
+              <div class="row-actions">
+                <button type="button" @click="showHistory(customer)">History</button>
+                <button type="button" @click="edit(customer)">Edit</button>
+                <button type="button" :disabled="saving" @click="remove(customer)">Delete</button>
+              </div>
+            </li>
+          </ul>
           <p v-if="!customers.loading.value && !customers.error.value && customers.data.value.length === 0" class="empty-state">
             No customer yet. Add the first one.
           </p>
@@ -149,8 +144,8 @@ export default {
       <div v-if="history" class="card history-panel">
         <div class="page-intro">
           <div>
-            <span class="card-kicker">GET /api/customers/{{ history.customer.id }}/orders</span>
             <h2>Orders of {{ history.customer.name }}</h2>
+            <p v-if="!history.loading && !history.error">{{ plural(history.orders.length, "order") }}</p>
           </div>
           <button type="button" class="button-light" @click="closeHistory">Close</button>
         </div>

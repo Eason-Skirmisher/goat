@@ -6,6 +6,7 @@
 // ------------------------------------------------------------------
 import { computed, onMounted } from "vue";
 import { api } from "../api.js";
+import { flavorFor } from "../flavors.js";
 import { formatFen } from "../format.js";
 import { useRequest } from "../use-request.js";
 import DrinkImage from "../components/DrinkImage.js";
@@ -44,14 +45,14 @@ export default {
     }
     onMounted(refresh);
 
-    return { report, paidOrders, averageFen, bestSellers, maxCups, refresh, formatFen };
+    return { report, paidOrders, averageFen, bestSellers, maxCups, refresh, formatFen, flavorFor };
   },
   template: `
     <section class="page" aria-labelledby="report-title">
       <div class="page-intro">
         <div>
-          <h1 id="report-title">Numbers worth sipping.</h1>
-          <p>Real results from the paid orders. <code class="contract-hint">GET /api/report</code></p>
+          <h1 id="report-title">Report</h1>
+          <p>Sales from paid orders.</p>
         </div>
         <button class="button-dark" type="button" :disabled="report.loading.value" @click="refresh">Refresh <span aria-hidden="true">↻</span></button>
       </div>
@@ -65,21 +66,20 @@ export default {
 
       <div class="card">
         <div class="card-heading">
-          <div><span class="card-mark" aria-hidden="true">01</span><h2>Best sellers</h2></div>
-          <p>Cups in paid orders · <code class="contract-hint">GET /api/orders?status=PAID</code></p>
+          <h2>Best sellers</h2>
+          <p>Cups in paid orders</p>
         </div>
         <ErrorBanner v-if="paidOrders.error.value" :error="paidOrders.error.value" />
         <ol class="bars">
-          <li v-for="(drink, index) in bestSellers" :key="drink.drinkId" class="bar">
-            <span class="bar-head">
-              <span class="bar-identity">
-                <span class="bar-thumbnail"><DrinkImage :drink-id="drink.drinkId" :name="drink.name" /></span>
-                <span class="bar-rank">{{ String(index + 1).padStart(2, "0") }}</span>
-                <strong>{{ drink.name }}</strong>
-              </span>
-              <span class="bar-value">{{ drink.cups }} {{ drink.cups === 1 ? "cup" : "cups" }}</span>
+          <li v-for="drink in bestSellers" :key="drink.drinkId" class="bar">
+            <span class="bar-identity">
+              <span class="bar-thumbnail"><DrinkImage :drink-id="drink.drinkId" :name="drink.name" /></span>
+              <strong>{{ drink.name }}</strong>
             </span>
-            <span class="bar-track"><span class="bar-fill" :style="{ width: (100 * drink.cups / maxCups) + '%' }"></span></span>
+            <span class="bar-track" aria-hidden="true">
+              <span class="bar-fill" :style="{ width: (100 * drink.cups / maxCups) + '%', backgroundColor: flavorFor(drink.drinkId).accent }"></span>
+            </span>
+            <span class="bar-value">{{ drink.cups }} {{ drink.cups === 1 ? "cup" : "cups" }}</span>
           </li>
         </ol>
         <p v-if="!paidOrders.loading.value && !paidOrders.error.value && bestSellers.length === 0" class="empty-state">No paid order yet.</p>
