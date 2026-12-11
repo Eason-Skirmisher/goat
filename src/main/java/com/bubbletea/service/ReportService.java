@@ -1,7 +1,8 @@
-package com.bubbletea;
+package com.bubbletea.service;
 
 import com.bubbletea.dto.ReportResponse;
 import com.bubbletea.model.OrderStatus;
+import com.bubbletea.repository.OrderRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

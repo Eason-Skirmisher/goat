@@ -2,7 +2,6 @@ package com.bubbletea.dto;
 
 import com.bubbletea.model.Ice;
 import com.bubbletea.model.Size;
-
 import java.util.List;
 
 public record CupResponse(

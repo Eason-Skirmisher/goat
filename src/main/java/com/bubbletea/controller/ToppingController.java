@@ -1,5 +1,7 @@
-package com.bubbletea;
+package com.bubbletea.controller;
 
+import com.bubbletea.dto.ToppingResponse;
+import com.bubbletea.service.ToppingService;
 import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;

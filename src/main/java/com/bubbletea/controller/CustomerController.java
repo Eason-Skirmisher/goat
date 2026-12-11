@@ -1,6 +1,9 @@
-package com.bubbletea;
+package com.bubbletea.controller;
 
+import com.bubbletea.dto.CustomerRequest;
+import com.bubbletea.dto.CustomerResponse;
 import com.bubbletea.dto.OrderResponse;
+import com.bubbletea.service.CustomerService;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;

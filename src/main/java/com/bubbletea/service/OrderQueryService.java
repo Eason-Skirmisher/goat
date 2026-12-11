@@ -1,10 +1,12 @@
-package com.bubbletea;
+package com.bubbletea.service;
 
 import com.bubbletea.dto.CupResponse;
 import com.bubbletea.dto.OrderResponse;
 import com.bubbletea.model.Cup;
 import com.bubbletea.model.Order;
 import com.bubbletea.model.OrderStatus;
+import com.bubbletea.NotFoundException;
+import com.bubbletea.repository.OrderRepository;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
